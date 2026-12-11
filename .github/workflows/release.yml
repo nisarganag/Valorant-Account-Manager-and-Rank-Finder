@@ -4,11 +4,19 @@ on:
   push:
     tags:
       - 'v*.*.*'  # Triggers on version tags like v1.0.0
-  workflow_dispatch:  # Allow manual triggering
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to build and publish (for example v1.4.0)
+        required: true
+        type: string
 
 permissions:
   contents: write  # Required to create releases
-  packages: write  # Required for publishing
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -21,6 +29,8 @@ jobs:
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
+      with:
+        ref: ${{ github.event.inputs.tag || github.ref }}
 
     - name: Setup Node.js
       uses: actions/setup-node@v4
@@ -29,13 +39,12 @@ jobs:
         cache: 'npm'
 
     - name: Install dependencies
-      run: npm install
+      run: npm ci
 
-    - name: Build and publish
+    - name: Build installers
       env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         CSC_IDENTITY_AUTO_DISCOVERY: false # Disable code signing for now
-      run: npm run publish
+      run: npm run dist
 
     - name: Upload Windows artifacts
       if: matrix.os == 'windows-latest'
@@ -46,6 +55,7 @@ jobs:
           dist-electron/*.exe
           dist-electron/*.exe.blockmap
           dist-electron/latest.yml
+        if-no-files-found: error
 
     - name: Upload macOS artifacts
       if: matrix.os == 'macos-latest'
@@ -54,8 +64,11 @@ jobs:
         name: macos-artifacts
         path: |
           dist-electron/*.dmg
+          dist-electron/*.dmg.blockmap
           dist-electron/*.zip
+          dist-electron/*.zip.blockmap
           dist-electron/*-mac.yml
+        if-no-files-found: error
 
     - name: Upload Linux artifacts
       if: matrix.os == 'ubuntu-latest'
@@ -64,6 +77,41 @@ jobs:
         name: linux-artifacts
         path: |
           dist-electron/*.AppImage
+          dist-electron/*.AppImage.blockmap
           dist-electron/*.deb
           dist-electron/*.rpm
           dist-electron/*-linux.yml
+        if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Download platform artifacts
+      uses: actions/download-artifact@v4
+      with:
+        pattern: '*-artifacts'
+        path: release-assets
+        merge-multiple: true
+
+    - name: Publish GitHub release
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        GH_REPO: ${{ github.repository }}
+        RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      run: |
+        if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "Expected a version tag like v1.4.0, got: $RELEASE_TAG"
+          exit 1
+        fi
+
+        if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+          gh release upload "$RELEASE_TAG" release-assets/* --clobber
+          gh release edit "$RELEASE_TAG" --draft=false
+        else
+          gh release create "$RELEASE_TAG" release-assets/* \
+            --title "$RELEASE_TAG" \
+            --generate-notes \
+            --verify-tag
+        fi
