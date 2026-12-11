@@ -2,6 +2,7 @@ import CryptoJS from "crypto-js";
 
 const FIXED_SECRET_KEY = "MySecretKey12345"; // Legacy key for migration
 const FIXED_IV = "MyInitVector1234"; // Legacy IV for migration
+const PASSWORD_HASH_ITERATIONS = 310000;
 
 export class EncryptionService {
   private static fixedKey = CryptoJS.enc.Utf8.parse(FIXED_SECRET_KEY);
@@ -108,6 +109,51 @@ export class EncryptionService {
   }
 
   static hashPassword(password: string): string {
+    const salt = CryptoJS.lib.WordArray.random(16).toString();
+    const hash = CryptoJS.PBKDF2(password, CryptoJS.enc.Hex.parse(salt), {
+      keySize: 256 / 32,
+      iterations: PASSWORD_HASH_ITERATIONS,
+      hasher: CryptoJS.algo.SHA256,
+    }).toString();
+    return `pbkdf2$${PASSWORD_HASH_ITERATIONS}$${salt}$${hash}`;
+  }
+
+  static verifyPassword(password: string, storedHash: string): boolean {
+    const [algorithm, iterationsValue, salt, expectedHash] = storedHash.split('$');
+    if (algorithm !== 'pbkdf2' || !iterationsValue || !salt || !expectedHash) {
+      return this.hashLegacyPassword(password) === storedHash;
+    }
+
+    const iterations = Number(iterationsValue);
+    if (!Number.isSafeInteger(iterations) || iterations < 1 || iterations > 1000000) {
+      return false;
+    }
+
+    const hash = CryptoJS.PBKDF2(password, CryptoJS.enc.Hex.parse(salt), {
+      keySize: 256 / 32,
+      iterations,
+      hasher: CryptoJS.algo.SHA256,
+    }).toString();
+    return hash === expectedHash;
+  }
+
+  static isLegacyPasswordHash(storedHash: string): boolean {
+    return !storedHash.startsWith('pbkdf2$');
+  }
+
+  static hashRecoveryAnswer(answer: string, salt: string): string {
+    return CryptoJS.PBKDF2(this.normalizeRecoveryAnswer(answer), CryptoJS.enc.Hex.parse(salt), {
+      keySize: 256 / 32,
+      iterations: PASSWORD_HASH_ITERATIONS,
+      hasher: CryptoJS.algo.SHA256,
+    }).toString();
+  }
+
+  static normalizeRecoveryAnswer(answer: string): string {
+    return answer.trim().replace(/\s+/g, ' ').toLowerCase();
+  }
+
+  private static hashLegacyPassword(password: string): string {
     return CryptoJS.SHA256(password).toString();
   }
 

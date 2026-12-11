@@ -2,90 +2,73 @@ import React from 'react';
 import styled from 'styled-components';
 import { useTheme } from '../contexts/useTheme';
 
-const ToggleContainer = styled.div`
-  display: flex;
+const ThemeButton = styled.button`
+  display: inline-flex;
   align-items: center;
-  gap: ${props => props.theme.sizes.spacing.sm};
-`;
-
-const ToggleSwitch = styled.button<{ isOn: boolean }>`
-  width: 50px;
-  height: 24px;
-  border-radius: 12px;
-  border: none;
-  background: ${props => props.isOn ? props.theme.colors.primary : props.theme.colors.disabled};
-  position: relative;
+  justify-content: center;
+  gap: 7px;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: ${props => props.theme.colors.text.secondary};
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
   cursor: pointer;
   transition: ${props => props.theme.effects.transition};
-  
-  &:hover {
-    opacity: 0.8;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
-  
-  &:focus {
-    outline: 2px solid ${props => props.theme.colors.primary}40;
+
+  &:hover {
+    border-color: ${props => props.theme.colors.border};
+    background: ${props => props.theme.colors.background};
+    color: ${props => props.theme.colors.text.primary};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${props => props.theme.colors.primary};
     outline-offset: 2px;
   }
-`;
-
-const ToggleHandle = styled.div<{ isOn: boolean }>`
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: white;
-  position: absolute;
-  top: 2px;
-  left: ${props => props.isOn ? '28px' : '2px'};
-  transition: ${props => props.theme.effects.transition};
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-`;
-
-const IconContainer = styled.div`
-  font-size: ${props => props.theme.sizes.fontSize.large};
-  display: flex;
-  align-items: center;
 `;
 
 interface ThemeToggleProps {
   showLabel?: boolean;
 }
 
-export const ThemeToggle: React.FC<ThemeToggleProps> = ({ 
-  showLabel = true
-}) => {
+export const ThemeToggle: React.FC<ThemeToggleProps> = ({ showLabel = true }) => {
   const { themeMode, toggleTheme } = useTheme();
   const isDark = themeMode === 'dark';
+  const targetMode = isDark ? 'light' : 'dark';
 
   return (
-    <ToggleContainer>
-      {showLabel && (
-        <>
-          <IconContainer>
-            ☀️
-          </IconContainer>
-          <ToggleSwitch 
-            isOn={isDark} 
-            onClick={toggleTheme}
-            aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
-            title={`Switch to ${isDark ? 'light' : 'dark'} mode`}
-          >
-            <ToggleHandle isOn={isDark} />
-          </ToggleSwitch>
-          <IconContainer>
-            🌙
-          </IconContainer>
-        </>
+    <ThemeButton
+      type="button"
+      onClick={toggleTheme}
+      aria-label={`Switch to ${targetMode} mode`}
+      title={`Switch to ${targetMode} mode`}
+    >
+      {isDark ? (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20.2 15.4A8.3 8.3 0 0 1 8.6 3.8 8.7 8.7 0 1 0 20.2 15.4Z" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+        </svg>
       )}
-      {!showLabel && (
-        <ToggleSwitch 
-          isOn={isDark} 
-          onClick={toggleTheme}
-          aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
-          title={`Switch to ${isDark ? 'light' : 'dark'} mode`}
-        >
-          <ToggleHandle isOn={isDark} />
-        </ToggleSwitch>
-      )}
-    </ToggleContainer>
+      {showLabel && <span>{isDark ? 'Dark' : 'Light'}</span>}
+    </ThemeButton>
   );
 };

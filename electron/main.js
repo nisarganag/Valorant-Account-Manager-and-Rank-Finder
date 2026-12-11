@@ -5,6 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
 import os from 'os';
+import { randomBytes, pbkdf2Sync, timingSafeEqual } from 'crypto';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -183,7 +184,7 @@ function getFilePath(filename) {
 
 ipcMain.handle('save-accounts', async (event, encryptedData) => {
     try {
-        await fs.promises.writeFile(getFilePath('accounts.json'), encryptedData, 'utf8');
+        await fs.promises.writeFile(getFilePath('accounts.json'), encryptedData, { encoding: 'utf8', mode: 0o600 });
         return { success: true };
     } catch (error) {
         return { success: false, error: error.message };
@@ -202,7 +203,7 @@ ipcMain.handle('load-accounts', async () => {
 
 ipcMain.handle('save-master-key', async (event, encryptedHash) => {
     try {
-        await fs.promises.writeFile(getFilePath('valorant-master.key'), encryptedHash, 'utf8');
+        await fs.promises.writeFile(getFilePath('valorant-master.key'), encryptedHash, { encoding: 'utf8', mode: 0o600 });
         return { success: true };
     } catch (error) {
         return { success: false, error: error.message };
@@ -219,9 +220,102 @@ ipcMain.handle('load-master-key', async () => {
     }
 });
 
+function createRecoveryRecord(question, answer) {
+    const salt = randomBytes(16).toString('hex');
+    const answerHash = pbkdf2Sync(
+        answer.trim().replace(/\s+/g, ' ').toLowerCase(),
+        Buffer.from(salt, 'hex'),
+        310000,
+        32,
+        'sha256'
+    ).toString('hex');
+    return JSON.stringify({ question, salt, answerHash });
+}
+
+ipcMain.handle('save-recovery-question', async (event, question, answer) => {
+    try {
+        if (typeof question !== 'string' || !question.trim() || typeof answer !== 'string' || !answer.trim()) {
+            return { success: false, error: 'A recovery question and answer are required.' };
+        }
+        await fs.promises.writeFile(
+            getFilePath('valorant-recovery.json'),
+            createRecoveryRecord(question.trim(), answer),
+            { encoding: 'utf8', mode: 0o600 }
+        );
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
+ipcMain.handle('load-recovery-question', async () => {
+    try {
+        const record = JSON.parse(await fs.promises.readFile(getFilePath('valorant-recovery.json'), 'utf8'));
+        if (typeof record.question !== 'string' || !record.question) {
+            return { success: false, error: 'The recovery configuration is invalid.' };
+        }
+        return { success: true, question: record.question };
+    } catch (error) {
+        if (error.code === 'ENOENT') return { success: true, question: null };
+        return { success: false, error: error.message };
+    }
+});
+
+ipcMain.handle('recover-master-password', async (event, answer, newMasterHash, question, newAnswer) => {
+    try {
+        if (
+            typeof answer !== 'string' ||
+            !answer.trim() ||
+            typeof newMasterHash !== 'string' ||
+            !newMasterHash.trim() ||
+            typeof question !== 'string' ||
+            !question.trim() ||
+            typeof newAnswer !== 'string' ||
+            !newAnswer.trim()
+        ) {
+            return { success: false, error: 'Recovery details and a new answer are required.' };
+        }
+
+        const recoveryPath = getFilePath('valorant-recovery.json');
+        const record = JSON.parse(await fs.promises.readFile(recoveryPath, 'utf8'));
+        const answerHash = pbkdf2Sync(
+            answer.trim().replace(/\s+/g, ' ').toLowerCase(),
+            Buffer.from(record.salt, 'hex'),
+            310000,
+            32,
+            'sha256'
+        );
+        const expectedHash = Buffer.from(record.answerHash, 'hex');
+        if (answerHash.length !== expectedHash.length || !timingSafeEqual(answerHash, expectedHash)) {
+            return { success: false, error: 'That recovery answer is not correct.' };
+        }
+
+        const localDataFiles = [
+            'accounts.json',
+            'valorant-settings.json',
+            'valorant-rank-history.json',
+            'valorant-apikey.json',
+            'valorant-salt.key',
+        ];
+        await Promise.all(localDataFiles.map(async filename => {
+            try {
+                await fs.promises.unlink(getFilePath(filename));
+            } catch (error) {
+                if (error.code !== 'ENOENT') throw error;
+            }
+        }));
+
+        await fs.promises.writeFile(getFilePath('valorant-master.key'), newMasterHash, { encoding: 'utf8', mode: 0o600 });
+        await fs.promises.writeFile(recoveryPath, createRecoveryRecord(question.trim(), newAnswer), { encoding: 'utf8', mode: 0o600 });
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
 ipcMain.handle('save-settings', async (event, encryptedData) => {
     try {
-        await fs.promises.writeFile(getFilePath('valorant-settings.json'), encryptedData, 'utf8');
+        await fs.promises.writeFile(getFilePath('valorant-settings.json'), encryptedData, { encoding: 'utf8', mode: 0o600 });
         return { success: true };
     } catch (error) {
         return { success: false, error: error.message };
@@ -240,7 +334,7 @@ ipcMain.handle('load-settings', async () => {
 
 ipcMain.handle('save-rank-history', async (event, encryptedData) => {
     try {
-        await fs.promises.writeFile(getFilePath('valorant-rank-history.json'), encryptedData, 'utf8');
+        await fs.promises.writeFile(getFilePath('valorant-rank-history.json'), encryptedData, { encoding: 'utf8', mode: 0o600 });
         return { success: true };
     } catch (error) {
         return { success: false, error: error.message };
@@ -259,7 +353,7 @@ ipcMain.handle('load-rank-history', async () => {
 
 ipcMain.handle('save-api-key', async (event, encryptedData) => {
     try {
-        await fs.promises.writeFile(getFilePath('valorant-apikey.json'), encryptedData, 'utf8');
+        await fs.promises.writeFile(getFilePath('valorant-apikey.json'), encryptedData, { encoding: 'utf8', mode: 0o600 });
         return { success: true };
     } catch (error) {
         return { success: false, error: error.message };
@@ -278,7 +372,7 @@ ipcMain.handle('load-api-key', async () => {
 
 ipcMain.handle('save-encryption-salt', async (event, salt) => {
     try {
-        await fs.promises.writeFile(getFilePath('valorant-salt.key'), salt, 'utf8');
+        await fs.promises.writeFile(getFilePath('valorant-salt.key'), salt, { encoding: 'utf8', mode: 0o600 });
         return { success: true };
     } catch (error) {
         return { success: false, error: error.message };

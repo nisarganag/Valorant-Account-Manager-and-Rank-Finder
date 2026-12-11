@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import styled, { keyframes } from 'styled-components';
-import type { Account } from '../types';
+import type { Account, RankHistoryEntry } from '../types';
 
 interface AccountTableProps {
   accounts: Account[];
@@ -21,7 +21,7 @@ interface AccountTableProps {
   onSelectAll: () => void;
   allSelected: boolean;
   compactView: boolean;
-  rankHistories: { [accountId: string]: { history: any[]; peakRank: string; peakRR: number; peakIcon: string } };
+  rankHistories: { [accountId: string]: { history: RankHistoryEntry[]; peakRank: string; peakRR: number; peakIcon: string } };
   onShowRankHistory: (accountId: string) => void;
   onUpdateLending: (accountId: string, lentTo: string) => void;
 }
@@ -181,9 +181,35 @@ const EyeIcon = styled.span`
   &:hover { transform: scale(1.2); color: ${props => props.theme.colors.primary}; }
 `;
 
-const ShareIcon = styled.span`
-  cursor: pointer; font-size: 1.2em;
-  &:hover { transform: scale(1.2); color: ${props => props.theme.colors.primary}; }
+const ShareButton = styled.button`
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid ${props => props.theme.colors.border};
+  border-radius: 6px;
+  background: ${props => props.theme.colors.surface};
+  color: ${props => props.theme.colors.text.secondary};
+  cursor: pointer;
+  transition: ${props => props.theme.effects.transition};
+
+  svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &:hover {
+    border-color: ${props => props.theme.colors.primary};
+    background: ${props => props.theme.colors.primary}12;
+    color: ${props => props.theme.colors.primary};
+    transform: translateY(-1px);
+  }
 `;
 
 const CheckCell = styled(TableCell)` width: 40px; padding: 8px; `;
@@ -480,10 +506,26 @@ export const AccountTable: React.FC<AccountTableProps> = ({
                       <Button onClick={() => onRefreshRank(globalIndex, account)} disabled={isLoading}>
                         {isLoading ? <Spinner /> : 'Refresh'}
                       </Button>
-                      {history && history.history.length > 0 && (
-                        <HistoryBtn onClick={() => onShowRankHistory(account.id)} title="Rank history">📈</HistoryBtn>
-                      )}
-                      <ShareIcon onClick={() => openShareModal(account, globalIndex)} title="Share">↗</ShareIcon>
+                      <HistoryBtn
+                        onClick={() => onShowRankHistory(account.id)}
+                        title={`${history?.history.length || 0} saved rank checks; open match history`}
+                        aria-label={`View ${account.riotId} rank history`}
+                      >
+                        📈
+                      </HistoryBtn>
+                      <ShareButton
+                        type="button"
+                        onClick={() => openShareModal(account, globalIndex)}
+                        title="Share account"
+                        aria-label={`Share ${account.riotId} account`}
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <circle cx="18" cy="5" r="3" />
+                          <circle cx="6" cy="12" r="3" />
+                          <circle cx="18" cy="19" r="3" />
+                          <path d="m8.7 10.6 6.6-4.2M8.7 13.4l6.6 4.2" />
+                        </svg>
+                      </ShareButton>
                     </ActionButtonContainer>
                   </TableCell>
                 </TableRow>

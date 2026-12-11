@@ -5,6 +5,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
     loadAccounts: () => ipcRenderer.invoke('load-accounts'),
     saveMasterKey: (encryptedHash) => ipcRenderer.invoke('save-master-key', encryptedHash),
     loadMasterKey: () => ipcRenderer.invoke('load-master-key'),
+    saveRecoveryQuestion: (question, answer) => ipcRenderer.invoke('save-recovery-question', question, answer),
+    loadRecoveryQuestion: () => ipcRenderer.invoke('load-recovery-question'),
+    recoverMasterPassword: (answer, newMasterHash, question, newAnswer) =>
+        ipcRenderer.invoke('recover-master-password', answer, newMasterHash, question, newAnswer),
     fetchRank: (riotId, hashtag, region, apiKey) => ipcRenderer.invoke('fetch-rank', riotId, hashtag, region, apiKey),
     fetchRankHistory: (riotId, hashtag, region, apiKey) => ipcRenderer.invoke('fetch-rank-history', riotId, hashtag, region, apiKey),
     saveSettings: (encryptedData) => ipcRenderer.invoke('save-settings', encryptedData),

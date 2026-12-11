@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import styled, { keyframes } from 'styled-components';
-import type { Account } from '../types';
+import type { Account, RankHistoryEntry } from '../types';
 
 interface AccountGridProps {
   accounts: Account[];
@@ -16,7 +16,7 @@ interface AccountGridProps {
   selectedAccounts: Set<number>;
   onToggleSelect: (index: number) => void;
   compactView: boolean;
-  rankHistories: { [accountId: string]: { history: any[]; peakRank: string; peakRR: number; peakIcon: string } };
+  rankHistories: { [accountId: string]: { history: RankHistoryEntry[]; peakRank: string; peakRR: number; peakIcon: string } };
   onShowRankHistory: (accountId: string) => void;
   onUpdateLending: (accountId: string, lentTo: string) => void;
 }
@@ -231,9 +231,12 @@ export const AccountGrid: React.FC<AccountGridProps> = ({
               <BottomRow>
                 <MiniBtn onClick={() => onEdit(account, index)}>Edit</MiniBtn>
                 <MiniBtn onClick={() => onDelete(index)} style={{ borderColor: '#FF4655', color: '#FF4655' }}>Delete</MiniBtn>
-                {history && history.history.length > 0 && (
-                  <MiniBtn onClick={() => onShowRankHistory(account.id)}>📈 History</MiniBtn>
-                )}
+                <MiniBtn
+                  onClick={() => onShowRankHistory(account.id)}
+                  title={`${history?.history.length || 0} saved rank checks`}
+                >
+                  📈 History
+                </MiniBtn>
               </BottomRow>
             </CardContent>
           </AccountCard>

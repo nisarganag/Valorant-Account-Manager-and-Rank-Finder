@@ -52,11 +52,15 @@ const AppContainer = styled.div`
 `;
 
 const Container = styled.div`
-  padding: ${(props) => props.theme.sizes.spacing.lg};
+  padding: ${(props) => props.theme.sizes.spacing.md} ${props => props.theme.sizes.spacing.lg};
   display: flex;
   flex-direction: column;
   flex: 1;
   overflow: hidden;
+
+  @media (max-width: 640px) {
+    padding: ${props => props.theme.sizes.spacing.sm};
+  }
 `;
 
 const MainContent = styled.div`
@@ -68,27 +72,61 @@ const MainContent = styled.div`
 
 const Header = styled.header`
   background: ${props => props.theme.colors.secondary};
-  border-bottom: 2px solid ${props => props.theme.colors.border};
-  padding: ${props => props.theme.sizes.spacing.lg};
+  border-bottom: 1px solid ${props => props.theme.colors.border};
+  padding: 14px 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  transition: ${props => props.theme.effects.transition};
+  gap: 20px;
+
+  @media (max-width: 480px) {
+    padding: 11px 12px;
+    gap: 8px;
+  }
+`;
+
+const Brand = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+`;
+
+const BrandMark = styled.div`
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border: 1px solid ${props => props.theme.colors.primary}55;
+  border-radius: 9px;
+  background: ${props => props.theme.colors.primary}0d;
+  color: ${props => props.theme.colors.primary};
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -1.5px;
 `;
 
 const Title = styled.h1`
-  color: ${props => props.theme.colors.text.accent};
-  font-size: ${props => props.theme.sizes.fontSize.xxlarge};
+  color: ${props => props.theme.colors.text.primary};
+  font-size: 16px;
   margin: 0;
-  font-weight: 700;
-  transition: ${props => props.theme.effects.transition};
+  font-weight: 650;
+  letter-spacing: -0.2px;
+
+  @media (max-width: 480px) {
+    font-size: 13px;
+  }
 `;
 
 const Subtitle = styled.p`
   color: ${props => props.theme.colors.text.secondary};
-  font-size: ${props => props.theme.sizes.fontSize.medium};
-  margin: ${props => props.theme.sizes.spacing.sm} 0 0 0;
-  transition: ${props => props.theme.effects.transition};
+  font-size: 11px;
+  margin: 4px 0 0;
+
+  @media (max-width: 380px) {
+    display: none;
+  }
 `;
 
 const LoadingContainer = styled.div`
@@ -110,49 +148,215 @@ const ErrorContainer = styled.div`
   text-align: center;
 `;
 
-const HeaderContent = styled.div` text-align: center; flex-grow: 1; `;
+const HeaderContent = styled.div` min-width: 0; `;
 const HeaderControls = styled.div`
   display: flex;
   align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid ${props => props.theme.colors.border};
+  border-radius: 10px;
+  background: ${props => props.theme.colors.surface};
+
+  @media (max-width: 480px) {
+    gap: 2px;
+  }
+`;
+
+const Dashboard = styled.section`
+  display: flex;
+  flex-direction: column;
   gap: ${props => props.theme.sizes.spacing.md};
+  margin: ${props => props.theme.sizes.spacing.lg} 0;
+`;
+
+const DashboardTop = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ${props => props.theme.sizes.spacing.md};
+  flex-wrap: wrap;
+`;
+
+const WelcomeText = styled.div`
+  h2 {
+    margin: 0;
+    color: ${props => props.theme.colors.text.primary};
+    font-size: 22px;
+    letter-spacing: -0.5px;
+  }
+  p {
+    margin: 5px 0 0;
+    color: ${props => props.theme.colors.text.secondary};
+    font-size: ${props => props.theme.sizes.fontSize.small};
+  }
+`;
+
+const QuickActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${props => props.theme.sizes.spacing.sm};
+  flex-wrap: wrap;
+`;
+
+const ActionButton = styled.button<{ $primary?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 8px 13px;
+  border: 1px solid ${props => props.$primary ? props.theme.colors.primary : props.theme.colors.border};
+  border-radius: ${props => props.theme.sizes.borderRadius};
+  background: ${props => props.$primary ? props.theme.colors.primary : props.theme.colors.surface};
+  color: ${props => props.$primary ? '#fff' : props.theme.colors.text.primary};
+  font: inherit;
+  font-size: ${props => props.theme.sizes.fontSize.small};
+  font-weight: 600;
+  cursor: pointer;
+  transition: ${props => props.theme.effects.transition};
+  &:hover:not(:disabled) {
+    border-color: ${props => props.theme.colors.primary};
+    transform: translateY(-1px);
+    box-shadow: ${props => props.theme.effects.cardShadow};
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+`;
+
+const OverviewGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: ${props => props.theme.sizes.spacing.md};
+
+  @media (max-width: 760px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+`;
+
+const OverviewCard = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${props => props.theme.sizes.spacing.md};
+  min-width: 0;
+  padding: ${props => props.theme.sizes.spacing.md};
+  border: 1px solid ${props => props.theme.colors.border};
+  border-radius: ${props => props.theme.sizes.borderRadius};
+  background: ${props => props.theme.colors.surface};
+`;
+
+const OverviewIcon = styled.span`
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  background: ${props => props.theme.colors.primary}18;
+  font-size: 18px;
+`;
+
+const OverviewValue = styled.div`
+  color: ${props => props.theme.colors.text.primary};
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+`;
+
+const OverviewLabel = styled.div`
+  margin-top: 4px;
+  color: ${props => props.theme.colors.text.secondary};
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+`;
+
+const FormSection = styled.section`
+  margin-bottom: ${props => props.theme.sizes.spacing.md};
+`;
+
+const SectionHeading = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ${props => props.theme.sizes.spacing.md};
+  margin-bottom: ${props => props.theme.sizes.spacing.sm};
+  h3 {
+    margin: 0;
+    color: ${props => props.theme.colors.text.primary};
+    font-size: 15px;
+  }
+`;
+
+const ResultSummary = styled.div`
+  align-self: center;
+  color: ${props => props.theme.colors.text.secondary};
+  font-size: ${props => props.theme.sizes.fontSize.small};
+  white-space: nowrap;
+`;
+
+const EmptyState = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: ${props => props.theme.sizes.spacing.sm};
+  min-height: 240px;
+  margin: ${props => props.theme.sizes.spacing.md} 0;
+  padding: ${props => props.theme.sizes.spacing.xl};
+  border: 1px dashed ${props => props.theme.colors.border};
+  border-radius: 14px;
+  background: ${props => props.theme.colors.surface}80;
+  text-align: center;
+  h3 {
+    margin: 0;
+    color: ${props => props.theme.colors.text.primary};
+    font-size: 18px;
+  }
+  p {
+    max-width: 420px;
+    margin: 0 0 ${props => props.theme.sizes.spacing.sm};
+    color: ${props => props.theme.colors.text.secondary};
+    font-size: ${props => props.theme.sizes.fontSize.small};
+    line-height: 1.5;
+  }
 `;
 
 const UpdateButton = styled.button`
-  background: ${props => `linear-gradient(135deg, ${props.theme.colors.primary}15, ${props.theme.colors.secondary}10)`};
+  background: transparent;
   color: ${props => props.theme.colors.text.secondary};
-  border: 1px solid ${props => props.theme.colors.border};
-  border-radius: ${props => props.theme.sizes.borderRadius};
-  padding: ${props => props.theme.sizes.spacing.xs};
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 0;
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: ${props => props.theme.effects.transition};
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  position: relative;
-  overflow: hidden;
-  animation: subtlePulse 3s ease-in-out infinite;
+  width: 34px;
+  height: 34px;
 
   &:hover {
-    background: ${props => `linear-gradient(135deg, ${props.theme.colors.primary}25, ${props.theme.colors.secondary}20)`};
+    background: ${props => props.theme.colors.background};
     color: ${props => props.theme.colors.primary};
     border-color: ${props => props.theme.colors.primary};
-    transform: translateY(-2px) scale(1.05);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
-    animation: none;
   }
 
-  @keyframes subtlePulse {
-    0%, 100% { box-shadow: 0 0 0 0 ${props => props.theme.colors.primary}20; }
-    50% { box-shadow: 0 0 0 4px ${props => props.theme.colors.primary}10; }
+  &:focus-visible {
+    outline: 2px solid ${props => props.theme.colors.primary};
+    outline-offset: 2px;
   }
 `;
 
 const UpdateIcon = styled.div`
-  position: relative; z-index: 1; width: 18px; height: 18px;
-  display: flex; align-items: center; justify-content: center;
-  svg { width: 100%; height: 100%; fill: currentColor; }
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 `;
 
 const ImportButton = styled.button`
@@ -275,6 +479,7 @@ function AppContent() {
   const [sortConfig, setSortConfig] = useState<{ key: keyof Account | 'rank'; direction: 'ascending' | 'descending' } | null>(null);
   const [editingAccount, setEditingAccount] = useState<Account | null>(null);
   const [editingAccountIndex, setEditingAccountIndex] = useState<number | null>(null);
+  const [isAccountFormOpen, setIsAccountFormOpen] = useState(false);
   const [showFileUpload, setShowFileUpload] = useState(false);
   const [viewLayout, setViewLayout] = useState<'list' | 'grid'>('list');
   const [showStatistics, setShowStatistics] = useState(false);
@@ -297,6 +502,9 @@ function AppContent() {
   const autoRefreshRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [rankHistories, setRankHistories] = useState<{ [accountId: string]: { history: RankHistoryEntry[]; peakRank: string; peakRR: number; peakIcon: string } }>({});
   const [showRankHistory, setShowRankHistory] = useState<string | null>(null);
+  const [apiRankHistories, setApiRankHistories] = useState<{ [accountId: string]: RankHistoryEntry[] }>({});
+  const [loadingApiRankHistories, setLoadingApiRankHistories] = useState<Set<string>>(new Set());
+  const [apiRankHistoryErrors, setApiRankHistoryErrors] = useState<{ [accountId: string]: string }>({});
   const [showTagManager, setShowTagManager] = useState(false);
   const [lendingFilter, setLendingFilter] = useState<'all' | 'lent' | 'available'>('all');
 
@@ -534,12 +742,18 @@ function AppContent() {
         setShowShortcuts(false);
         setShowRankHistory(null);
         setShowTagManager(false);
+        setIsAccountFormOpen(false);
         setEditingAccount(null);
         setEditingAccountIndex(null);
         return;
       }
       if (ctrl && e.key === 'f') { e.preventDefault(); document.querySelector<HTMLInputElement>('input[placeholder*="Search"]')?.focus(); }
-      if (ctrl && e.key === 'n' && isAuthenticated) { e.preventDefault(); setEditingAccount(null); setEditingAccountIndex(null); }
+      if (ctrl && e.key === 'n' && isAuthenticated) {
+        e.preventDefault();
+        setEditingAccount(null);
+        setEditingAccountIndex(null);
+        setIsAccountFormOpen(true);
+      }
       if (ctrl && e.key === 'r') { e.preventDefault(); handleRefreshAllRanks(); }
       if (ctrl && e.shiftKey && e.key === 'I') { e.preventDefault(); setShowFileUpload((p) => !p); }
       if (ctrl && e.shiftKey && e.key === 'S') { e.preventDefault(); setShowStatistics((p) => !p); }
@@ -654,6 +868,7 @@ function AppContent() {
   const handleEditAccount = (account: Account, index: number) => {
     setEditingAccount(account);
     setEditingAccountIndex(index);
+    setIsAccountFormOpen(true);
   };
 
   const handleDeleteAccount = (index: number) => {
@@ -702,6 +917,7 @@ function AppContent() {
     }
     setEditingAccount(null);
     setEditingAccountIndex(null);
+    setIsAccountFormOpen(false);
   };
 
   const handleCheckForUpdates = async () => {
@@ -757,6 +973,7 @@ function AppContent() {
   };
 
   const handleExport = () => {
+    if (accounts.length === 0) return;
     const data = accounts.map((a) => ({
       'Riot ID': `${a.riotId}#${a.hashtag}`,
       Username: a.username,
@@ -794,7 +1011,51 @@ function AppContent() {
     saveAccounts(updatedAccounts);
   };
 
+  const handleRefreshRankHistory = async (accountId: string) => {
+    const account = accounts.find((item) => item.id === accountId);
+    if (!account || !apiKey) return;
+
+    setLoadingApiRankHistories((previous) => new Set(previous).add(accountId));
+    setApiRankHistoryErrors((previous) => {
+      const next = { ...previous };
+      delete next[accountId];
+      return next;
+    });
+
+    try {
+      const history = await RankService.fetchRankHistory(account, apiKey);
+      setApiRankHistories((previous) => ({ ...previous, [accountId]: history }));
+    } catch (historyError) {
+      setApiRankHistoryErrors((previous) => ({
+        ...previous,
+        [accountId]: historyError instanceof Error ? historyError.message : 'Could not load competitive match history.',
+      }));
+    } finally {
+      setLoadingApiRankHistories((previous) => {
+        const next = new Set(previous);
+        next.delete(accountId);
+        return next;
+      });
+    }
+  };
+
+  const handleShowRankHistory = (accountId: string) => {
+    setShowRankHistory(accountId);
+    if (apiKey) void handleRefreshRankHistory(accountId);
+  };
+
   const selectedRankHistory = showRankHistory ? rankHistories[showRankHistory] : null;
+  const selectedHistoryAccount = showRankHistory
+    ? accounts.find((account) => account.id === showRankHistory)
+    : undefined;
+  const selectedHistoryAccountIndex = selectedHistoryAccount
+    ? accounts.findIndex((account) => account.id === selectedHistoryAccount.id)
+    : -1;
+  const accountsWithSkins = accounts.filter((account) => account.hasSkins).length;
+  const lentAccounts = accounts.filter((account) => account.lentTo).length;
+  const trackedRanks = Object.values(ranks).filter(
+    (rank) => rank.rank !== 'Error' && rank.rank !== 'Account Private' && rank.rank !== 'Unranked'
+  ).length;
 
   return (
     <ThemeProvider theme={theme}>
@@ -802,18 +1063,19 @@ function AppContent() {
       <AppContainer>
         <Container>
           <Header>
-            <div />
-            <HeaderContent>
-              <Title>Valorant Account Manager</Title>
-              <Subtitle>Secure account management and rank tracking</Subtitle>
-            </HeaderContent>
+            <Brand>
+              <BrandMark aria-hidden="true">V</BrandMark>
+              <HeaderContent>
+                <Title>Valorant Account Manager</Title>
+                <Subtitle>Secure account management and rank tracking</Subtitle>
+              </HeaderContent>
+            </Brand>
             <HeaderControls>
-              <UpdateButton onClick={handleCheckForUpdates} title="Check for updates">
+              <UpdateButton onClick={handleCheckForUpdates} title="Check for updates" aria-label="Check for updates">
                 <UpdateIcon className="update-icon">
                   <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M12 2V6.25L16 2.25L20 6.25L16 10.25L12 6.25V10.5C16.14 10.5 19.5 13.86 19.5 18H21C21 13.03 16.97 9 12 9V2Z" fill="currentColor" opacity="0.9"/>
-                    <path d="M12 22V17.75L8 21.75L4 17.75L8 13.75L12 17.75V13.5C7.86 13.5 4.5 10.14 4.5 6H3C3 10.97 7.03 15 12 15V22Z" fill="currentColor" opacity="0.7"/>
-                    <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+                    <path d="M20 11a8 8 0 0 0-14.9-3M5 4v4h4" />
+                    <path d="M4 13a8 8 0 0 0 14.9 3M19 20v-4h-4" />
                   </svg>
                 </UpdateIcon>
               </UpdateButton>
@@ -832,6 +1094,54 @@ function AppContent() {
           {isAuthenticated && !showPasswordDialog && (
             <MainContent>
               {error && <ErrorContainer>{error}</ErrorContainer>}
+
+              <Dashboard>
+                <DashboardTop>
+                  <WelcomeText>
+                    <h2>Your account hub</h2>
+                    <p>Keep your accounts, ranks, and lending status organized in one place.</p>
+                  </WelcomeText>
+                  <QuickActions>
+                    {isFetchingAll ? (
+                      <ActionButton onClick={handleStopFetching}>⏹ Stop refresh</ActionButton>
+                    ) : (
+                      <ActionButton onClick={handleRefreshAllRanks} disabled={accounts.length === 0}>
+                        ↻ Refresh ranks
+                      </ActionButton>
+                    )}
+                    <ActionButton onClick={() => setShowFileUpload(true)}>↥ Import</ActionButton>
+                    <ActionButton
+                      $primary
+                      onClick={() => {
+                        setEditingAccount(null);
+                        setEditingAccountIndex(null);
+                        setIsAccountFormOpen(true);
+                      }}
+                    >
+                      ＋ Add account
+                    </ActionButton>
+                  </QuickActions>
+                </DashboardTop>
+
+                <OverviewGrid aria-label="Account overview">
+                  <OverviewCard>
+                    <OverviewIcon aria-hidden="true">◉</OverviewIcon>
+                    <div><OverviewValue>{accounts.length}</OverviewValue><OverviewLabel>Accounts</OverviewLabel></div>
+                  </OverviewCard>
+                  <OverviewCard>
+                    <OverviewIcon aria-hidden="true">✦</OverviewIcon>
+                    <div><OverviewValue>{accountsWithSkins}</OverviewValue><OverviewLabel>With skins</OverviewLabel></div>
+                  </OverviewCard>
+                  <OverviewCard>
+                    <OverviewIcon aria-hidden="true">🏆</OverviewIcon>
+                    <div><OverviewValue>{trackedRanks}</OverviewValue><OverviewLabel>Ranks tracked</OverviewLabel></div>
+                  </OverviewCard>
+                  <OverviewCard>
+                    <OverviewIcon aria-hidden="true">↗</OverviewIcon>
+                    <div><OverviewValue>{lentAccounts}</OverviewValue><OverviewLabel>Lent out</OverviewLabel></div>
+                  </OverviewCard>
+                </OverviewGrid>
+              </Dashboard>
 
               {/* API Key bar */}
               <SettingsBar>
@@ -870,7 +1180,7 @@ function AppContent() {
                   <input type="checkbox" checked={autoRefreshEnabled} onChange={(e) => setAutoRefreshEnabled(e.target.checked)} />
                   Auto-refresh ({settings.refreshInterval}min)
                 </SettingLabel>
-                <ImportButton onClick={handleExport} style={{ fontSize: '11px', padding: '4px 8px', background: '#6c757d', marginLeft: 'auto' }}>
+                <ImportButton onClick={handleExport} disabled={accounts.length === 0} style={{ fontSize: '11px', padding: '4px 8px', background: '#6c757d', marginLeft: 'auto' }}>
                   Export CSV
                 </ImportButton>
                 <ImportButton onClick={() => setShowShortcuts(true)} style={{ fontSize: '11px', padding: '4px 8px', background: 'transparent', border: '1px solid #666' }}>
@@ -889,13 +1199,31 @@ function AppContent() {
                 />
               )}
 
-              <AccountForm onSubmit={handleFormSubmit} initialData={editingAccount} />
+              {isAccountFormOpen && (
+                <FormSection>
+                  <SectionHeading>
+                    <h3>{editingAccount ? 'Update account details' : 'Add an account'}</h3>
+                    <ActionButton
+                      type="button"
+                      onClick={() => {
+                        setIsAccountFormOpen(false);
+                        setEditingAccount(null);
+                        setEditingAccountIndex(null);
+                      }}
+                    >
+                      Close
+                    </ActionButton>
+                  </SectionHeading>
+                  <AccountForm onSubmit={handleFormSubmit} initialData={editingAccount} />
+                </FormSection>
+              )}
 
               <ControlsContainer>
                 <SearchBarContainer>
                   <SearchBar searchTerm={searchTerm} onSearchTermChange={setSearchTerm} />
                 </SearchBarContainer>
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                  <ResultSummary>{sortedAccounts.length} of {accounts.length} accounts</ResultSummary>
                   <ViewToggle currentView={viewLayout} onViewChange={handleViewChange} />
                   <ImportButton onClick={() => setShowFileUpload(!showFileUpload)}>📁 Import</ImportButton>
                   <ImportButton onClick={() => setShowStatistics(!showStatistics)}>📊 Stats</ImportButton>
@@ -954,19 +1282,53 @@ function AppContent() {
                 />
               )}
 
-              {showRankHistory && selectedRankHistory && (
+              {showRankHistory && selectedHistoryAccount && (
                 <RankHistoryPanel
                   accountId={showRankHistory}
-                  history={selectedRankHistory.history}
-                  peakRank={selectedRankHistory.peakRank}
-                  peakRR={selectedRankHistory.peakRR}
-                  peakIcon={selectedRankHistory.peakIcon}
+                  accountName={`${selectedHistoryAccount.riotId}#${selectedHistoryAccount.hashtag}`}
+                  region={selectedHistoryAccount.region}
+                  currentRank={ranks[selectedHistoryAccountIndex]}
+                  history={selectedRankHistory?.history || []}
+                  peakRank={selectedRankHistory?.peakRank || ''}
+                  peakRR={selectedRankHistory?.peakRR || 0}
+                  peakIcon={selectedRankHistory?.peakIcon || ''}
+                  apiHistory={apiRankHistories[showRankHistory] || []}
+                  isApiLoading={loadingApiRankHistories.has(showRankHistory)}
+                  apiError={apiRankHistoryErrors[showRankHistory]}
+                  hasApiKey={Boolean(apiKey)}
+                  onRefresh={() => handleRefreshRankHistory(showRankHistory)}
                   onClose={() => setShowRankHistory(null)}
                 />
               )}
 
               {isLoading ? (
                 <LoadingContainer>Loading accounts...</LoadingContainer>
+              ) : sortedAccounts.length === 0 ? (
+                <EmptyState>
+                  <OverviewIcon aria-hidden="true">{accounts.length === 0 ? '🎮' : '⌕'}</OverviewIcon>
+                  <h3>{accounts.length === 0 ? 'Start your account collection' : 'No accounts match these filters'}</h3>
+                  <p>
+                    {accounts.length === 0
+                      ? 'Add an account to track its rank and keep your login details organized securely on this device.'
+                      : 'Try a different search or clear the selected tag and lending filters.'}
+                  </p>
+                  {accounts.length === 0 ? (
+                    <QuickActions>
+                      <ActionButton $primary onClick={() => setIsAccountFormOpen(true)}>＋ Add your first account</ActionButton>
+                      <ActionButton onClick={() => setShowFileUpload(true)}>↥ Import accounts</ActionButton>
+                    </QuickActions>
+                  ) : (
+                    <ActionButton
+                      onClick={() => {
+                        setSearchTerm('');
+                        setSelectedTag('');
+                        setLendingFilter('all');
+                      }}
+                    >
+                      Clear filters
+                    </ActionButton>
+                  )}
+                </EmptyState>
               ) : viewLayout === 'grid' ? (
                 <AccountGrid
                   accounts={sortedAccounts}
@@ -983,13 +1345,17 @@ function AppContent() {
                   onToggleSelect={(index) => {
                     setSelectedAccounts((prev) => {
                       const next = new Set(prev);
-                      next.has(index) ? next.delete(index) : next.add(index);
+                      if (next.has(index)) {
+                        next.delete(index);
+                      } else {
+                        next.add(index);
+                      }
                       return next;
                     });
                   }}
                   compactView={compactView}
                   rankHistories={rankHistories}
-                  onShowRankHistory={(id) => setShowRankHistory(id)}
+                  onShowRankHistory={handleShowRankHistory}
                   onUpdateLending={handleUpdateLending}
                 />
               ) : (
@@ -1011,7 +1377,11 @@ function AppContent() {
                   onToggleSelect={(index) => {
                     setSelectedAccounts((prev) => {
                       const next = new Set(prev);
-                      next.has(index) ? next.delete(index) : next.add(index);
+                      if (next.has(index)) {
+                        next.delete(index);
+                      } else {
+                        next.add(index);
+                      }
                       return next;
                     });
                   }}
@@ -1019,7 +1389,7 @@ function AppContent() {
                   allSelected={selectedAccounts.size === accounts.length && accounts.length > 0}
                   compactView={compactView}
                   rankHistories={rankHistories}
-                  onShowRankHistory={(id) => setShowRankHistory(id)}
+                  onShowRankHistory={handleShowRankHistory}
                   onUpdateLending={handleUpdateLending}
                 />
               )}

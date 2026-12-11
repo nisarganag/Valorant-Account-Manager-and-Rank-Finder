@@ -28,6 +28,11 @@ export interface RankHistoryEntry {
   rr: number;
   icon: string;
   color: string;
+  rrChange?: number;
+  elo?: number;
+  map?: string;
+  season?: string;
+  matchId?: string;
 }
 
 export interface AccountRankHistory {

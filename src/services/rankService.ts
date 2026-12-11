@@ -3,6 +3,22 @@ import type { Account, RankInfo, RankHistoryEntry } from '../types';
 const HENRIK_BASE = 'https://api.henrikdev.xyz';
 const LEGACY_BASE = 'https://vaccie.pythonanywhere.com/mmr';
 
+type ApiRecord = Record<string, unknown>;
+
+function asRecord(value: unknown): ApiRecord | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? value as ApiRecord
+    : undefined;
+}
+
+function asString(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
+
+function asNumber(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+}
+
 export class RankService {
   static async fetchRank(
     account: Account,
@@ -42,55 +58,63 @@ export class RankService {
     account: Account,
     apiKey?: string
   ): Promise<RankHistoryEntry[]> {
-    if (!apiKey) return []; // No history without HenrikDev key
-    try {
-      const cleanRiotId = account.riotId.replace(/\s+/g, '');
-      const encodedName = encodeURIComponent(cleanRiotId);
-      const encodedTag = encodeURIComponent(account.hashtag);
+    if (!apiKey) return [];
+    const cleanRiotId = account.riotId.replace(/\s+/g, '');
+    const encodedName = encodeURIComponent(cleanRiotId);
+    const encodedTag = encodeURIComponent(account.hashtag);
 
-      if (window.electronAPI?.fetchRankHistory) {
-        const result = await window.electronAPI.fetchRankHistory(
-          account.region,
-          encodedName,
-          encodedTag,
-          apiKey
-        );
-        if (result.success && result.data) {
-          return this.parseHistoryResponse(result.data);
-        }
+    if (window.electronAPI?.fetchRankHistory) {
+      const result = await window.electronAPI.fetchRankHistory(
+        account.region,
+        encodedName,
+        encodedTag,
+        apiKey
+      );
+      if (!result.success) {
+        throw new Error(result.error || 'Could not load competitive match history.');
       }
-      return [];
-    } catch {
-      return [];
+      if (!result.data) return [];
+      return this.parseHistoryResponse(result.data);
     }
+
+    const url = `${HENRIK_BASE}/valorant/v1/mmr-history/${account.region}/${encodedName}/${encodedTag}`;
+    const response = await fetch(url, {
+      headers: { 'User-Agent': 'ValorantAccountManager/1.0', Authorization: apiKey },
+    });
+    if (!response.ok) {
+      throw new Error(`Could not load competitive match history (HTTP ${response.status}).`);
+    }
+    return this.parseHistoryResponse(await response.json());
   }
 
   // --- HenrikDev API ---
-  private static parseHenrikResponse(data: any): RankInfo {
-    if (data?.data?.current_data) {
-      const cd = data.data.current_data;
-      const rank = cd.currenttierpatched || cd.currenttier || 'Unranked';
-      const rr = cd.ranking_in_tier ?? cd.elo ?? 0;
-      const icon = cd.images?.small || cd.images?.large || '';
+  private static parseHenrikResponse(data: unknown): RankInfo {
+    const root = asRecord(data);
+    const payload = asRecord(root?.data);
+    const currentData = asRecord(payload?.current_data);
+    if (currentData) {
+      const rank = asString(currentData.currenttierpatched) || asString(currentData.currenttier) || 'Unranked';
+      const rr = asNumber(currentData.ranking_in_tier) ?? asNumber(currentData.elo) ?? 0;
+      const images = asRecord(currentData.images);
+      const icon = asString(images?.small) || asString(images?.large) || '';
       const color = this.getRankColor(rank);
       return { rank, rr, icon, color };
     }
-    if (data?.data?.currenttierpatched) {
-      const rank = data.data.currenttierpatched;
-      return { rank, rr: data.data.ranking_in_tier ?? 0, icon: '', color: this.getRankColor(rank) };
+    const rank = asString(payload?.currenttierpatched);
+    if (rank) {
+      return { rank, rr: asNumber(payload?.ranking_in_tier) ?? 0, icon: '', color: this.getRankColor(rank) };
     }
     return { rank: 'Unranked', rr: 0, icon: '', color: '#888888' };
   }
 
   // --- Legacy API (vaccie.pythonanywhere.com) ---
-  private static parseLegacyResponse(data: any): RankInfo {
+  private static parseLegacyResponse(data: unknown): RankInfo {
     let rankString = '';
     if (typeof data === 'string') {
       rankString = data;
-    } else if (data?.current_rank) {
-      rankString = data.current_rank;
-    } else if (data?.rank) {
-      rankString = data.rank;
+    } else {
+      const record = asRecord(data);
+      rankString = asString(record?.current_rank) || asString(record?.rank) || '';
     }
 
     if (!rankString || rankString.includes('Errore nel recupero dei dati')) {
@@ -140,17 +164,48 @@ export class RankService {
     return { rank: 'Error', rr: 0, icon: '', color: '#FF0000' };
   }
 
-  private static parseHistoryResponse(data: any): RankHistoryEntry[] {
+  private static parseHistoryResponse(data: unknown): RankHistoryEntry[] {
     const entries: RankHistoryEntry[] = [];
-    const items = data?.data || [];
-    for (const item of items) {
-      const rank = item.currenttierpatched || item.currenttier || 'Unranked';
+    const responseData = asRecord(data)?.data;
+    const historyPayload = asRecord(responseData);
+    const items = Array.isArray(responseData)
+      ? responseData
+      : Array.isArray(historyPayload?.history)
+        ? historyPayload.history
+        : [];
+
+    for (const rawItem of items) {
+      const item = asRecord(rawItem);
+      if (!item) continue;
+      const tier = asRecord(item.tier);
+      const rank = asString(item.currenttierpatched)
+        || asString(item.currenttier)
+        || asString(tier?.name)
+        || 'Unranked';
+      const rawDate = asString(item.date) || asString(item.match_started);
+      const dateRaw = asNumber(item.date_raw);
+      const rawTimestamp = rawDate ? Date.parse(rawDate) : Number.NaN;
+      const date = rawDate && !Number.isNaN(rawTimestamp)
+        ? rawDate
+        : dateRaw !== undefined && Number.isFinite(new Date(dateRaw * 1000).getTime())
+          ? new Date(dateRaw * 1000).toISOString()
+          : '';
+      const mapRecord = asRecord(item.map);
+      const seasonRecord = asRecord(item.season);
+      const map = asString(item.map) || asString(mapRecord?.name);
+      const season = asString(seasonRecord?.short) || asString(seasonRecord?.id) || asString(item.season_id);
+      const images = asRecord(item.images);
       entries.push({
-        date: item.match_started || item.date || '',
+        date,
         rank,
-        rr: item.ranking_in_tier ?? item.elo ?? 0,
-        icon: item.images?.small || '',
+        rr: asNumber(item.ranking_in_tier) ?? asNumber(item.rr) ?? 0,
+        icon: asString(images?.small) || '',
         color: this.getRankColor(rank),
+        rrChange: asNumber(item.mmr_change_to_last_game) ?? asNumber(item.last_change),
+        elo: asNumber(item.elo),
+        map,
+        season,
+        matchId: asString(item.match_id),
       });
     }
     return entries.filter((e) => e.rank !== 'Unranked');
