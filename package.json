@@ -141,7 +141,10 @@
       }
     },
     "rpm": {
-      "compression": "xz"
+      "fpm": [
+        "--debug",
+        "--verbose"
+      ]
     },
     "linux": {
       "target": [
