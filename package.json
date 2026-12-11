@@ -140,12 +140,6 @@
         "height": 380
       }
     },
-    "rpm": {
-      "fpm": [
-        "--debug",
-        "--verbose"
-      ]
-    },
     "linux": {
       "target": [
         {
