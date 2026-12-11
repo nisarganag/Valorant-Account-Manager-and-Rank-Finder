@@ -41,21 +41,10 @@ jobs:
     - name: Install dependencies
       run: npm ci
 
-    - name: Build Windows and macOS installers
-      if: matrix.os != 'ubuntu-latest'
+    - name: Build installers
       env:
         CSC_IDENTITY_AUTO_DISCOVERY: false # Disable code signing for now
       run: npm run dist
-
-    - name: Build Linux installers
-      if: matrix.os == 'ubuntu-latest'
-      env:
-        CSC_IDENTITY_AUTO_DISCOVERY: false
-      run: |
-        npm run build
-        npx electron-builder --linux --publish=never \
-          --config.productName=ValorantAccountManager \
-          --config.linux.desktop.entry.Name="Valorant Account Manager"
 
     - name: Upload Windows artifacts
       if: matrix.os == 'windows-latest'
@@ -105,6 +94,17 @@ jobs:
         pattern: '*-artifacts'
         path: release-assets
         merge-multiple: true
+
+    # electron-builder writes GitHub-safe names (spaces replaced with "-") into latest*.yml.
+    # Uploading the raw files would let GitHub turn the spaces into dots, so auto-update
+    # would look for files that don't exist. Rename them to match the update metadata.
+    - name: Match asset names to update metadata
+      run: |
+        shopt -s nullglob
+        for f in release-assets/*' '*; do
+          mv -- "$f" "${f// /-}"
+        done
+        ls -l release-assets
 
     - name: Publish GitHub release
       env:
