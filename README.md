@@ -44,7 +44,7 @@ A secure, cross-platform desktop application for managing multiple Valorant acco
 - **🔲 List/Grid Views**: Switch between table and card layouts
 - **🔍 Search & Filter**: Search by Riot ID or username, filter by tag or lending status
 - **🌓 Dark/Light Theme**: Full theme system with Valorant red (#FF4655) accent
-- **🔄 System Tray**: Minimize to tray, quick access context menu
+- **🔄 System Tray**: Closing the window keeps the app in the tray. Reopening the app restores the existing window and session; use the tray menu's **Quit** action to exit completely.
 - **💾 Persistent Preferences**: View layout, sort order, compact mode remembered across sessions
 - **📱 Share Modal**: Share account details via WhatsApp, Telegram, Discord, Twitter, email, or clipboard
 - **🔄 Auto-Updates**: Professional update system with download progress and restart prompt

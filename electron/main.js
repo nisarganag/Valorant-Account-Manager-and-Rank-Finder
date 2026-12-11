@@ -11,11 +11,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const isDev = process.env.NODE_ENV === 'development';
 
-autoUpdater.checkForUpdatesAndNotify();
 autoUpdater.autoDownload = false;
 
 let mainWindow;
 let tray;
+let updateCheckTimer;
 
 autoUpdater.on('checking-for-update', () => {
     console.log('Checking for update...');
@@ -76,12 +76,25 @@ autoUpdater.on('update-downloaded', (info) => {
 });
 
 function sendStatusToWindow(text) {
-    if (mainWindow) {
+    if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('update-status', text);
     }
 }
 
+function showMainWindow() {
+    if (app.isQuitting || !app.isReady()) return;
+    if (!mainWindow || mainWindow.isDestroyed()) {
+        createWindow();
+        return;
+    }
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+}
+
 function createTray() {
+    if (tray && !tray.isDestroyed()) return;
+
     const iconPath = isDev
         ? path.join(__dirname, '../public/icons/Valorant_Account_Manager.png')
         : path.join(process.resourcesPath, 'app.asar/dist/icons/Valorant_Account_Manager.png');
@@ -91,20 +104,22 @@ function createTray() {
         tray = new Tray(icon.resize({ width: 16, height: 16 }));
 
         const contextMenu = Menu.buildFromTemplate([
-            { label: 'Show App', click: () => { mainWindow?.show(); mainWindow?.focus(); } },
+            { label: 'Show App', click: showMainWindow },
             { type: 'separator' },
-            { label: 'Quit', click: () => { app.isQuitting = true; app.quit(); } }
+            { label: 'Quit', click: () => app.quit() }
         ]);
 
         tray.setToolTip('Valorant Account Manager');
         tray.setContextMenu(contextMenu);
-        tray.on('double-click', () => { mainWindow?.show(); mainWindow?.focus(); });
+        tray.on('double-click', showMainWindow);
     } catch (e) {
         console.error('Failed to create tray:', e);
     }
 }
 
 function createWindow() {
+    if (mainWindow && !mainWindow.isDestroyed()) return mainWindow;
+
     const iconPath = isDev
         ? path.join(__dirname, '../public/icons/Valorant_Account_Manager.png')
         : path.join(process.resourcesPath, 'app.asar/dist/icons/Valorant_Account_Manager.png');
@@ -134,9 +149,10 @@ function createWindow() {
     }
 
     mainWindow.once('ready-to-show', () => {
-        mainWindow.show();
+        showMainWindow();
         if (!isDev) {
-            setTimeout(() => {
+            updateCheckTimer = setTimeout(() => {
+                updateCheckTimer = undefined;
                 autoUpdater.checkForUpdatesAndNotify();
             }, 3000);
         }
@@ -144,30 +160,38 @@ function createWindow() {
 
     // Minimize to tray instead of closing
     mainWindow.on('close', (event) => {
-        if (!app.isQuitting && tray) {
+        if (!app.isQuitting && tray && !tray.isDestroyed()) {
             event.preventDefault();
             mainWindow.hide();
         }
     });
 
+    mainWindow.on('closed', () => {
+        mainWindow = null;
+    });
+
     return mainWindow;
 }
 
-app.whenReady().then(() => {
-    createTray();
-    createWindow();
+if (!app.requestSingleInstanceLock()) {
+    app.quit();
+} else {
+    app.on('second-instance', showMainWindow);
 
-    app.on('activate', () => {
-        if (BrowserWindow.getAllWindows().length === 0) {
-            createWindow();
-        } else {
-            mainWindow?.show();
-        }
+    app.whenReady().then(() => {
+        createTray();
+        createWindow();
     });
-});
+
+    app.on('activate', showMainWindow);
+}
 
 app.on('before-quit', () => {
     app.isQuitting = true;
+    clearTimeout(updateCheckTimer);
+    updateCheckTimer = undefined;
+    if (tray && !tray.isDestroyed()) tray.destroy();
+    tray = null;
 });
 
 app.on('window-all-closed', () => {

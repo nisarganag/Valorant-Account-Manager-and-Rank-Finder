@@ -1,6 +1,7 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import styled, { keyframes } from 'styled-components';
 import type { Account } from '../types';
+import { parseAccountFile } from '../utils/accountFiles';
 
 const fadeIn = keyframes`
   from { opacity: 0; transform: translateY(-10px); }
@@ -290,7 +291,7 @@ const RequiredBadge = styled.span`
 
 
 interface FileUploadProps {
-  onAccountsImported: (accounts: Account[]) => void;
+  onAccountsImported: (accounts: Account[]) => void | Promise<void>;
   isVisible: boolean;
   onClose: () => void;
 }
@@ -307,8 +308,14 @@ export const FileUpload: React.FC<FileUploadProps> = ({
   const [success, setSuccess] = useState<string>('');
   const [showHelp, setShowHelp] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (closeTimerRef.current !== null) clearTimeout(closeTimerRef.current);
+  }, []);
 
   const resetState = () => {
+    if (closeTimerRef.current !== null) clearTimeout(closeTimerRef.current);
     setSelectedFile(null);
     setError('');
     setSuccess('');
@@ -409,66 +416,25 @@ CasualGamer,FUN,eu,casual@gmail.com,password456,false`;
   };
 
   const processFile = async () => {
-    if (!selectedFile) return;
+    if (!selectedFile || isProcessing || success) return;
     
     setIsProcessing(true);
     setError('');
     setSuccess('');
     
     try {
-      // For Electron, we need to read the file as ArrayBuffer and pass the data
-      if (window.electronAPI?.processExecutableFile) {
-        // Read file content as ArrayBuffer
-        const fileArrayBuffer = await selectedFile.arrayBuffer();
-        const uint8Array = new Uint8Array(fileArrayBuffer);
-        
-        // Convert to base64 for transmission
-        const base64Data = btoa(String.fromCharCode(...uint8Array));
-        
-        const result = await window.electronAPI.processExecutableFile(base64Data, selectedFile.name);
-        
-        if (result.success && result.accounts) {
-          const importedAccounts: Account[] = result.accounts.map((acc: {
-            riotId?: string;
-            hashtag?: string;
-            username?: string;
-            password?: string;
-            region?: string;
-            skins?: boolean;
-            hasSkins?: boolean; // Legacy support
-            currentRank?: string;
-            tag?: string;
-          }, index: number) => ({
-            id: `imported-${Date.now()}-${index}`,
-            riotId: acc.riotId || acc.username || `Account ${index + 1}`,
-            hashtag: acc.hashtag || acc.tag || '0000',
-            username: acc.username || '',
-            password: acc.password || '',
-            region: (acc.region || 'na') as Account['region'],
-            hasSkins: acc.skins || acc.hasSkins || false,
-            currentRank: acc.currentRank || 'Unranked',
-            lastRefreshed: new Date().toISOString(),
-            passwordVisible: false
-          }));
-          
-          onAccountsImported(importedAccounts);
-          setSuccess(`Successfully imported ${importedAccounts.length} accounts!`);
-          
-          // Close after 2 seconds
-          setTimeout(() => {
-            onClose();
-            resetState();
-          }, 2000);
-          
-        } else {
-          setError(result.error || 'Failed to process file. The file may not contain valid account data.');
-        }
-      } else {
-        setError('File processing is only available in the desktop app.');
-      }
+      const content = await selectedFile.text();
+      const importedAccounts = parseAccountFile(content, selectedFile.name);
+      await onAccountsImported(importedAccounts);
+      setSuccess(`Successfully imported ${importedAccounts.length} accounts!`);
+
+      closeTimerRef.current = setTimeout(() => {
+        onClose();
+        resetState();
+      }, 2000);
     } catch (error) {
       console.error('Error processing file:', error);
-      setError('An error occurred while processing the file.');
+      setError(error instanceof Error ? error.message : 'An error occurred while processing the file.');
     } finally {
       setIsProcessing(false);
     }
@@ -505,7 +471,7 @@ CasualGamer,FUN,eu,casual@gmail.com,password456,false`;
           </DropZoneText>
           <DropZoneSubtext>
             Supported formats: .json, .csv files containing account data<br/>
-            <strong>Required fields:</strong> riotId, hashtag, region, username, password, skins | 
+            <strong>Required fields:</strong> riotId, hashtag (or the exported Riot ID column) |{' '}
             Click the <strong>?</strong> button above for format examples and guide
           </DropZoneSubtext>
           <HiddenInput
@@ -526,7 +492,7 @@ CasualGamer,FUN,eu,casual@gmail.com,password456,false`;
           </FileInfo>
           
           <ButtonContainer>
-            <ProcessButton onClick={processFile}>
+            <ProcessButton onClick={processFile} disabled={!!success}>
               🔄 Process File
             </ProcessButton>
             <CancelButton onClick={handleCancel}>
@@ -543,8 +509,8 @@ CasualGamer,FUN,eu,casual@gmail.com,password456,false`;
         </ProcessingContainer>
       )}
       
-      {error && <ErrorMessage>{error}</ErrorMessage>}
-      {success && <SuccessMessage>{success}</SuccessMessage>}
+      {error && <ErrorMessage role="alert">{error}</ErrorMessage>}
+      {success && <SuccessMessage role="status">{success}</SuccessMessage>}
       
       {showHelp && (
         <HelpModalOverlay onClick={handleCloseHelp}>
@@ -560,19 +526,19 @@ CasualGamer,FUN,eu,casual@gmail.com,password456,false`;
                 • <strong>riotId</strong><RequiredBadge>Required</RequiredBadge> - Valorant username (without #tag)
               </HelpText>
               <HelpText>
-                • <strong>hashtag</strong><RequiredBadge>Required</RequiredBadge> - The numbers after # in your Riot ID
+                • <strong>hashtag</strong><RequiredBadge>Required</RequiredBadge> - The tag after # in your Riot ID
               </HelpText>
               <HelpText>
-                • <strong>region</strong><RequiredBadge>Required</RequiredBadge> - Server region (na, eu, ap, br, kr)
+                • <strong>region</strong> - Optional server region (na, eu, ap, br, kr, latam); defaults to na
               </HelpText>
               <HelpText>
-                • <strong>username</strong><RequiredBadge>Required</RequiredBadge> - Account login email/username
+                • <strong>username</strong> - Optional account login email/username
               </HelpText>
               <HelpText>
-                • <strong>password</strong><RequiredBadge>Required</RequiredBadge> - Account password (will be encrypted)
+                • <strong>password</strong> - Optional account password (will be encrypted)
               </HelpText>
               <HelpText>
-                • <strong>skins</strong><RequiredBadge>Required</RequiredBadge> - Whether account has skins (true/false)
+                • <strong>skins</strong> - Optional; true/false or Yes/No (defaults to false)
               </HelpText>
             </HelpSection>
 
@@ -602,13 +568,16 @@ CasualGamer,FUN,eu,casual@gmail.com,password456,false`;
                 • Passwords are automatically encrypted and stored securely
               </HelpText>
               <HelpText>
-                • Riot IDs should not include the # symbol (use separate hashtag field)
+                • Use separate riotId and hashtag fields, or a combined Riot ID such as Player#1234
               </HelpText>
               <HelpText>
                 • CSV files must have headers in the first row
               </HelpText>
               <HelpText>
-                • Invalid entries will be skipped with error messages
+                • Exported CSV files can be imported directly, including tags, notes, and lending details
+              </HelpText>
+              <HelpText>
+                • Fix any reported invalid entries and retry; accounts are saved after the whole file is validated
               </HelpText>
             </HelpSection>
           </HelpModalContent>

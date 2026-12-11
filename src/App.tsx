@@ -17,6 +17,7 @@ import { KeyboardShortcutsHelp } from './components/KeyboardShortcutsHelp';
 import { RankHistoryPanel } from './components/RankHistoryPanel';
 import { TagManager } from './components/TagManager';
 import { EncryptionService } from './utils/encryption';
+import { mergeImportedAccounts, serializeAccountsToCsv } from './utils/accountFiles';
 import { RankService } from './services/rankService';
 import type { Account, RankInfo, RankHistoryEntry, AppSettings } from './types';
 import './App.css';
@@ -816,7 +817,7 @@ function AppContent() {
   };
 
   const saveAccounts = async (accountsToSave: Account[]) => {
-    if (!masterPassword) return;
+    if (!masterPassword) return false;
     try {
       const accountsForStorage = accountsToSave.map((acc) => ({
         ...acc,
@@ -828,6 +829,7 @@ function AppContent() {
       const result = await window.electronAPI.saveAccounts(encryptedData);
       if (result.success) {
         setAccounts(accountsToSave);
+        return true;
       } else {
         setError(`Failed to save accounts: ${result.error || 'Unknown error'}`);
       }
@@ -835,6 +837,7 @@ function AppContent() {
       console.error('Error saving accounts:', err);
       setError('Failed to save accounts.');
     }
+    return false;
   };
 
   const handlePasswordVerified = async (password: string) => {
@@ -888,22 +891,11 @@ function AppContent() {
     saveAccounts(updatedAccounts);
   };
 
-  const handleAccountsImported = (importedAccounts: Account[]) => {
-    const updatedAccounts = [...accounts];
-    importedAccounts.forEach((importedAccount) => {
-      const existingIndex = updatedAccounts.findIndex(
-        (existing) =>
-          existing.username.toLowerCase() === importedAccount.username.toLowerCase() ||
-          existing.riotId.toLowerCase() === importedAccount.riotId.toLowerCase()
-      );
-      if (existingIndex >= 0) {
-        updatedAccounts[existingIndex] = { ...importedAccount, id: updatedAccounts[existingIndex].id };
-      } else {
-        updatedAccounts.push(importedAccount);
-      }
-    });
-    saveAccounts(updatedAccounts);
-    setShowFileUpload(false);
+  const handleAccountsImported = async (importedAccounts: Account[]) => {
+    const updatedAccounts = mergeImportedAccounts(accounts, importedAccounts);
+    if (!await saveAccounts(updatedAccounts)) {
+      throw new Error('Could not save imported accounts. Please try again.');
+    }
   };
 
   const handleFormSubmit = (account: Account) => {
@@ -974,22 +966,7 @@ function AppContent() {
 
   const handleExport = () => {
     if (accounts.length === 0) return;
-    const data = accounts.map((a) => ({
-      'Riot ID': `${a.riotId}#${a.hashtag}`,
-      Username: a.username,
-      Password: a.password,
-      Region: a.region.toUpperCase(),
-      Skins: a.hasSkins ? 'Yes' : 'No',
-      Tags: (a.tags || []).join(', '),
-      'Lent To': a.lentTo || '',
-      'Lent Since': a.lentSince || '',
-      Notes: a.notes || '',
-    }));
-    const csv =
-      Object.keys(data[0]).join(',') +
-      '\n' +
-      data.map((row) => Object.values(row).map((v) => `"${v}"`).join(',')).join('\n');
-
+    const csv = serializeAccountsToCsv(accounts);
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

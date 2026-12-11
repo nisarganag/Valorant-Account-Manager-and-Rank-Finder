@@ -15,20 +15,6 @@ export interface ElectronAPI {
   fetchRankHistory: (region: string, username: string, tag: string, apiKey?: string) => Promise<{ success: boolean; data?: any; error?: string }>;
   saveThemePreference: (theme: 'dark' | 'light') => Promise<{ success: boolean; error?: string }>;
   loadThemePreference: () => Promise<{ success: boolean; data?: string | null; error?: string }>;
-  processExecutableFile: (base64Data: string, fileName?: string) => Promise<{
-    success: boolean;
-    accounts?: Array<{
-      riotId: string;
-      hashtag: string;
-      username: string;
-      password: string;
-      region: string;
-      hasSkins: boolean;
-      currentRank: string;
-    }>;
-    error?: string;
-    message?: string;
-  }>;
   saveSettings: (encryptedData: string) => Promise<{ success: boolean; error?: string }>;
   loadSettings: () => Promise<{ success: boolean; data?: string | null; error?: string }>;
   saveRankHistory: (encryptedData: string) => Promise<{ success: boolean; error?: string }>;

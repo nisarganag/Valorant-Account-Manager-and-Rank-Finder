@@ -2,6 +2,10 @@
 
 This guide explains how to prepare files for importing accounts into Valorant Account Manager.
 
+Files are read and validated locally. You can import CSV files created by **Export CSV** directly: the combined `Riot ID` column (`Player#TAG`), uppercase regions, `Yes`/`No` skins values, tags, notes, and lending details are supported. JSON/CSV imports do not require an Electron file-processing API.
+
+The whole file is validated before saving. If an entry is invalid, fix the reported error and retry. Success is shown after the accounts have been saved.
+
 ## Supported File Formats
 
 ### 📄 JSON Format (.json)
@@ -56,6 +60,9 @@ PlayerName3,9999,ap,player3@email.com,password789,true
 The importer also accepts these alternative field names:
 - `tag` instead of `hashtag`
 - `hasSkins` instead of `skins`
+- `accountName` instead of `riotId`
+
+CSV headers are case-insensitive, and spaces, underscores, and hyphens in headers are ignored. Missing regions default to `na`; missing skins values default to `false`. Credentials and notes keep their original whitespace. Accounts with matching non-empty login usernames or matching Riot ID, tag, and region are updated; distinct accounts are retained.
 
 ## Regional Codes
 
@@ -166,7 +173,7 @@ Before importing, verify:
 - ✅ JSON syntax is valid (if using JSON)
 - ✅ CSV headers match expected field names (if using CSV)
 - ✅ Region codes are valid
-- ✅ Boolean values are `true`/`false` (not `1`/`0`)
+- ✅ Skins values are `true`/`false`, `Yes`/`No`, or `1`/`0`
 
 ## Export from Other Tools
 
