@@ -140,6 +140,9 @@
         "height": 380
       }
     },
+    "rpm": {
+      "compression": "xz"
+    },
     "linux": {
       "target": [
         {
